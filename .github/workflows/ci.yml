@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build-and-test:
@@ -44,22 +43,3 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down -v
-
-  publish:
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      - name: Build and push image
-        run: |
-          IMAGE="ghcr.io/${{ github.repository }}"
-          IMAGE_LOWER=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
-          docker build -t "${IMAGE_LOWER}:latest" -t "${IMAGE_LOWER}:${{ github.sha }}" .
-          docker push "${IMAGE_LOWER}:latest"
-          docker push "${IMAGE_LOWER}:${{ github.sha }}"

@@ -12,7 +12,7 @@ A lightweight REST API for managing notes, built with **Node.js**, **Express**, 
 
 ```text
 .
-├── .github/workflows/ci.yml  # GitHub Actions CI & GHCR image publish
+├── .github/workflows/ci.yml  # GitHub Actions CI workflow
 ├── test/api.test.js          # Integration tests (node:test)
 ├── .dockerignore             # Files excluded from Docker build context
 ├── .gitignore                # Files excluded from Git
@@ -108,4 +108,3 @@ You can override the target URL with `API_URL` (defaults to `http://localhost:30
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on `push` and `pull_request` to `main`:
 - Checks JavaScript syntax and validates `compose.yaml`.
 - Boots the Docker Compose stack and runs `npm test`.
-- On pushes to `main`, builds and pushes the Docker image to GitHub Container Registry (`ghcr.io/<owner>/<repo>`).
