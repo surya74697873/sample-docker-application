@@ -1,10 +1,18 @@
-FROM node:22-alpine
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm install --omit=dev
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
 
-COPY server.js ./
+COPY src ./src
+RUN mvn package -DskipTests -B
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=build /app/target/*.jar app.jar
+
 EXPOSE 3000
-USER node
-CMD ["node", "server.js"]
+USER app
+ENTRYPOINT ["java", "-jar", "app.jar"]

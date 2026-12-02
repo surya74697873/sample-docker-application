@@ -1,25 +1,31 @@
-# notes-api
+# notes-api (Spring Boot)
 
-A lightweight REST API for managing notes, built with **Node.js**, **Express**, **PostgreSQL**, and **Redis**.
+A lightweight REST API for managing notes, built with **Java 21**, **Spring Boot 3**, **PostgreSQL**, and **Redis**.
 
 ## Architecture
 
-- **Express API** (`server.js`): Handles HTTP requests on port `3000` (configurable via `PORT`).
+- **Spring Boot API** (`NotesController.java`): Handles HTTP requests on port `3000` (configurable via `SERVER_PORT`).
 - **PostgreSQL 16** (`db`): Stores notes persistently in the `notes` table (`id`, `title`, `body`), auto-created on startup.
-- **Redis 7** (`redis`): Caches `GET /notes` under key `notes:all` with a 30-second TTL (`EX: 30`) and invalidates the cache on `POST /notes`.
+- **Redis 7** (`redis`): Caches `GET /notes` under key `notes:all` with a 30-second TTL and invalidates the cache on `POST /notes`.
 
 ## Project Structure
 
 ```text
 .
-├── .github/workflows/ci.yml  # GitHub Actions CI workflow
-├── test/api.test.js          # Integration tests (node:test)
-├── .dockerignore             # Files excluded from Docker build context
-├── .gitignore                # Files excluded from Git
-├── compose.yaml              # Multi-container setup (api, db, redis)
-├── Dockerfile                # Production Node 22 Alpine container image
-├── package.json              # Dependencies and npm scripts
-└── server.js                 # Express application and DB/Redis setup
+├── .github/workflows/ci.yml                # GitHub Actions CI workflow
+├── src/main/java/com/notes/api/
+│   ├── Note.java                           # Note response record
+│   ├── NoteRequest.java                    # POST /notes request record
+│   ├── NotesApiApplication.java            # Spring Boot entry point
+│   ├── NotesController.java                # REST endpoints + schema init + Redis caching
+│   └── NotesResponse.java                  # GET /notes response wrapper
+├── src/main/resources/application.properties
+├── test/api.test.js                        # Integration tests (node:test)
+├── .dockerignore                           # Files excluded from Docker build context
+├── .gitignore                              # Files excluded from Git
+├── compose.yaml                            # Multi-container setup (api, db, redis)
+├── Dockerfile                              # Multi-stage Maven + Java 21 JRE image
+└── pom.xml                                 # Maven dependencies and build config
 ```
 
 ## Quick Start (Docker Compose)
@@ -36,75 +42,14 @@ A lightweight REST API for managing notes, built with **Node.js**, **Express**, 
 
 ## API Endpoints
 
-### `GET /health`
-Verifies database connectivity (`SELECT 1`).
-
-```bash
-curl http://localhost:3000/health
-```
-Response (`200 OK`):
-```json
-{ "status": "ok" }
-```
-
-### `POST /notes`
-Creates a new note in PostgreSQL and invalidates the `notes:all` Redis cache.
-
-```bash
-curl -X POST http://localhost:3000/notes \
-  -H "Content-Type: application/json" \
-  -d '{"title":"First Note","body":"Hello world"}'
-```
-Response (`201 Created`):
-```json
-{
-  "id": 1,
-  "title": "First Note",
-  "body": "Hello world"
-}
-```
-
-### `GET /notes`
-Returns all notes ordered by `id DESC`. Reads from Redis if cached; otherwise queries PostgreSQL and caches the result for 30 seconds.
-
-```bash
-curl http://localhost:3000/notes
-```
-Response (`200 OK`):
-```json
-{
-  "source": "postgres",
-  "data": [
-    {
-      "id": 1,
-      "title": "First Note",
-      "body": "Hello world"
-    }
-  ]
-}
-```
-Subsequent requests within 30 seconds return `"source": "redis"`.
-
-## Environment Variables
-
-| Variable | Description | Default / Compose Value |
-| :--- | :--- | :--- |
-| `PORT` | HTTP server port | `3000` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgres://notes_user:notes_pass@db:5432/notes_db` |
-| `REDIS_URL` | Redis connection URL | `redis://redis:6379` |
+- `GET /health` → `{ "status": "ok" }`
+- `POST /notes` → `{ "title": "...", "body": "..." }` → `201 Created`
+- `GET /notes` → `{ "source": "postgres" | "redis", "data": [...] }`
 
 ## Running Tests
 
-With the stack running (`docker compose up -d --build --wait`), run the Node.js integration tests:
+With the stack running (`docker compose up -d --build --wait`), run the integration tests:
 
 ```bash
-npm test
+node --test test/api.test.js
 ```
-
-You can override the target URL with `API_URL` (defaults to `http://localhost:3000`).
-
-## CI/CD
-
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on `push` and `pull_request` to `main`:
-- Checks JavaScript syntax and validates `compose.yaml`.
-- Boots the Docker Compose stack and runs `npm test`.

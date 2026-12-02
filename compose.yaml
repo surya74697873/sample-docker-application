@@ -4,9 +4,12 @@ services:
     ports:
       - "3000:3000"
     environment:
-      PORT: 3000
-      DATABASE_URL: postgres://notes_user:notes_pass@db:5432/notes_db
-      REDIS_URL: redis://redis:6379
+      SERVER_PORT: 3000
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/notes_db
+      SPRING_DATASOURCE_USERNAME: notes_user
+      SPRING_DATASOURCE_PASSWORD: notes_pass
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
     depends_on:
       db:
         condition: service_healthy

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, spring-boot]
   pull_request:
-    branches: [main]
+    branches: [main, spring-boot]
 
 permissions:
   contents: read
@@ -20,10 +20,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check syntax
-        run: |
-          node --check server.js
-          node --check test/api.test.js
+      - name: Check integration test syntax
+        run: node --check test/api.test.js
 
       - name: Validate Compose config
         run: docker compose config --quiet
@@ -33,8 +31,8 @@ jobs:
 
       - name: Wait for API and run integration tests
         run: |
-          curl --retry 10 --retry-delay 2 --retry-all-errors -sf http://localhost:3000/health > /dev/null
-          npm test
+          curl --retry 20 --retry-delay 3 --retry-all-errors -sf http://localhost:3000/health > /dev/null
+          node --test test/api.test.js
 
       - name: Show logs on failure
         if: failure()
